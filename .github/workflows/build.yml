@@ -1,0 +1,131 @@
+name: Build and release
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          submodules: recursive
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential binutils clang-18 lld-18 llvm-18 nasm yasm unzip
+
+      - name: Resolve latest PS5 Payload SDK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/ps5-payload-dev/sdk/releases/latest > "$RUNNER_TEMP/sdk-release.json"
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+
+          with open(os.path.join(os.environ['RUNNER_TEMP'], 'sdk-release.json'), encoding='utf-8') as source:
+              release = json.load(source)
+          assets = [asset for asset in release['assets'] if asset['name'] == 'ps5-payload-sdk.zip']
+          if len(assets) != 1:
+              raise SystemExit('latest SDK release must contain exactly one ps5-payload-sdk.zip')
+          asset = assets[0]
+          url = asset['browser_download_url']
+          digest = asset.get('digest') or ''
+          if not url.startswith('https://github.com/ps5-payload-dev/sdk/releases/download/'):
+              raise SystemExit('unexpected SDK asset URL')
+          if not re.fullmatch(r'sha256:[0-9a-fA-F]{64}', digest):
+              raise SystemExit('latest SDK asset has no SHA-256 digest')
+          with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as output:
+              output.write(f'SDK_URL={url}\nSDK_SHA256={digest[7:]}\n')
+          print(f"PS5 Payload SDK: {release['tag_name']}")
+          PY
+
+      - name: Install latest PS5 Payload SDK
+        run: |
+          curl --fail --location --retry 3 "$SDK_URL" -o "$RUNNER_TEMP/ps5-payload-sdk.zip"
+          printf '%s  %s\n' "$SDK_SHA256" "$RUNNER_TEMP/ps5-payload-sdk.zip" | sha256sum --check
+          unzip -q "$RUNNER_TEMP/ps5-payload-sdk.zip" -d "$RUNNER_TEMP"
+          test -f "$RUNNER_TEMP/ps5-payload-sdk/toolchain/prospero.mk"
+          echo "PS5_PAYLOAD_SDK=$RUNNER_TEMP/ps5-payload-sdk" >> "$GITHUB_ENV"
+
+      - name: Build SQLite 3.46.1 for PS5
+        env:
+          SQLITE_URL: https://www.sqlite.org/2024/sqlite-amalgamation-3460100.zip
+          SQLITE_SHA256: 77823cb110929c2bcb0f5d48e4833b5c59a8a6e40cdea3936b99e199dbbe5784
+        run: |
+          curl --fail --location --retry 3 "$SQLITE_URL" -o "$RUNNER_TEMP/sqlite.zip"
+          printf '%s  %s\n' "$SQLITE_SHA256" "$RUNNER_TEMP/sqlite.zip" | sha256sum --check
+          unzip -q "$RUNNER_TEMP/sqlite.zip" -d "$RUNNER_TEMP"
+          sqlite_src="$RUNNER_TEMP/sqlite-amalgamation-3460100"
+          "$PS5_PAYLOAD_SDK/bin/prospero-clang" -O2 -fPIC \
+            -DSQLITE_THREADSAFE=1 -DSQLITE_OMIT_LOAD_EXTENSION \
+            -c "$sqlite_src/sqlite3.c" -o "$RUNNER_TEMP/sqlite3.o"
+          mkdir -p "$PS5_PAYLOAD_SDK/target/user/homebrew/lib"
+          "$PS5_PAYLOAD_SDK/bin/prospero-ar" rcs \
+            "$PS5_PAYLOAD_SDK/target/user/homebrew/lib/libsqlite3.a" "$RUNNER_TEMP/sqlite3.o"
+          cp "$sqlite_src/sqlite3.h" "$PS5_PAYLOAD_SDK/target/include/sqlite3.h"
+
+      - name: Verify crypto submodules
+        run: |
+          git submodule status --recursive
+          test -f module/BearSSL/src/ssl/ssl_engine.c
+          test -f module/isa-l_crypto/include/isa-l_crypto/aes_xts.h
+
+      - name: Build payload
+        run: make -j"$(nproc)"
+
+      - name: Package payload
+        run: |
+          test -s kstuff.elf
+          readelf -h kstuff.elf | grep -q 'ELF64'
+          mkdir -p dist
+          cp kstuff.elf dist/kstuff.elf
+          (cd dist && sha256sum kstuff.elf > kstuff.elf.sha256)
+
+      - name: Save build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: kstuff-elf
+          path: |
+            dist/kstuff.elf
+            dist/kstuff.elf.sha256
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    if: github.event_name == 'release'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download built payload
+        uses: actions/download-artifact@v4
+        with:
+          name: kstuff-elf
+          path: dist
+
+      - name: Verify downloaded payload
+        run: cd dist && sha256sum --check kstuff.elf.sha256
+
+      - name: Attach payload to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" dist/kstuff.elf dist/kstuff.elf.sha256 --clobber

@@ -1,0 +1,6 @@
+[submodule "module/isa-l_crypto"]
+	path = module/isa-l_crypto
+	url = https://github.com/intel/isa-l_crypto.git
+[submodule "module/BearSSL"]
+	path = module/BearSSL
+	url = https://www.bearssl.org/git/BearSSL

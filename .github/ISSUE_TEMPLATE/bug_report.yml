@@ -1,0 +1,121 @@
+name: 错误报告
+description: 报告 kstuff-ng 中的错误、崩溃、内核panic（KP）或功能回退
+title: "[错误]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        请在完全重启主机后测试，并填写所有必填项。缺少环境详情或载荷加载顺序的报告很难复现，可能会被关闭。
+
+  - type: input
+    id: firmware
+    attributes:
+      label: PS5 固件版本
+      description: 主机上的确切固件版本。
+      placeholder: "例如 13.40、10.01、4.03"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: console_type
+    attributes:
+      label: 主机类型
+      options:
+        - 零售机（Retail）
+        - 测试机（TestKit）
+        - 开发机（DevKit）
+    validations:
+      required: true
+
+  - type: input
+    id: ps5_model
+    attributes:
+      label: PS5 型号
+      description: 主机型号编号（CFI-xxxx）。
+      placeholder: "例如 CFI-1115A、CFI-2014B、CFI-7021"
+    validations:
+      required: true
+
+  - type: input
+    id: kstuff_version
+    attributes:
+      label: kstuff-ng 版本 / 构建
+      description: 版本标签（如 v1.05）或提交 SHA，并说明您使用的是官方发布版还是自定义构建（列出所有修改过的 Makefile 选项）。
+      placeholder: "例如 v1.05（官方发布版）"
+    validations:
+      required: true
+
+  - type: input
+    id: loader
+    attributes:
+      label: 漏洞利用与载荷加载器
+      description: 使用了哪种破解入口点和 ELF 加载器。
+      placeholder: "例如 Y2JB + elfldr、WebKit 自动加载器、LUA + elfldr"
+    validations:
+      required: true
+
+  - type: textarea
+    id: payloads
+    attributes:
+      label: 其他已加载的载荷 / 插件及加载顺序
+      description: 列出所有其他已加载的载荷/插件及其顺序/时机，或填写"仅 kstuff-ng"。
+      placeholder: "例如 elfldr -> kstuff-ng 1.05 -> nanodns -> ftpsrv（或 仅 kstuff-ng）"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: isolated_test
+    attributes:
+      label: 仅加载 kstuff-ng 时是否可复现（在完全重启后）？
+      description: 如可能，请在不加载其他载荷/插件的情况下测试，以排除冲突。
+      options:
+        - "是 - 仅 kstuff-ng 即可复现"
+        - "否 - 仅与其他载荷/插件组合时出现"
+        - "尚未测试"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: previous_version
+    attributes:
+      label: 与上一版本的对比
+      description: 相同的配置在上一版本（如 v1.04）上是否正常工作？
+      options:
+        - "上一版本正常（功能回退）"
+        - "上一版本也失败"
+        - "首次测试 / 未在上一版本上测试"
+    validations:
+      required: true
+
+  - type: textarea
+    id: what_happened
+    attributes:
+      label: 发生了什么 & 复现步骤
+      description: 描述确切步骤、预期结果以及实际发生的情况（若与游戏相关，请包含标题 ID / 是 FPKG 还是零售应用；若与休眠模式相关，请说明挂起/恢复阶段）。
+      placeholder: |
+        1. 启动主机并运行漏洞利用
+        2. 加载 kstuff-ng ...
+        3. 启动 ...
+        4. 观察到 ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: 日志（klog）
+      description: 粘贴或附上相关的 klog 输出（尤其是 `kstuff-ng:`、`fpkg:` 和 `fpkg-resume:` 开头的行）。若无法获取（例如瞬间 KP），请简要说明原因。
+      render: text
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: 提交前检查清单
+      options:
+        - label: 我是在主机完全重启后测试的（而非沿用上一次载荷会话）。
+          required: true
+        - label: 我已搜索现有的开启和已关闭 issue，确认这不是重复报告。
+          required: true
