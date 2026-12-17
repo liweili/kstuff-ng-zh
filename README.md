@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/EchoStretch/kstuff-ng/releases/latest"><img src="https://img.shields.io/github/v/release/EchoStretch/kstuff-ng?style=for-the-badge&color=a78bfa&labelColor=171b2b" alt="最新 kstuff-ng 版本"></a>
+  <a href="https://github.com/liweili/kstuff-ng-zh/releases/latest"><img src="https://img.shields.io/github/v/release/liweili/kstuff-ng-zh?style=for-the-badge&color=a78bfa&labelColor=171b2b" alt="最新 kstuff-ng 中文版"></a>
   <a href="#兼容性"><img src="https://img.shields.io/badge/PS5-1.00_to_13.60-67e8f9?style=for-the-badge&labelColor=171b2b" alt="PS5 固件 1.00 至 13.60 - 参见兼容性"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-c4b5fd?style=for-the-badge&labelColor=171b2b" alt="GPL-3.0 许可证"></a>
 </p>
@@ -14,16 +14,16 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/EchoStretch/kstuff-ng/releases/latest"><strong>下载</strong></a> &nbsp; / &nbsp;
+  <a href="https://github.com/liweili/kstuff-ng-zh/releases/latest"><strong>下载</strong></a> &nbsp; / &nbsp;
   <a href="#快速开始">快速开始</a> &nbsp; / &nbsp;
   <a href="#兼容性">兼容性</a> &nbsp; / &nbsp;
   <a href="#从源码构建">构建</a> &nbsp; / &nbsp;
-  <a href="https://github.com/EchoStretch/kstuff-ng/issues">报告问题</a>
+  <a href="https://github.com/liweili/kstuff-ng-zh/issues">报告问题</a>
 </p>
 
 ---
 
-**[kstuff-ng](https://github.com/EchoStretch/kstuff-ng)** 是下一代 PlayStation 5 kstuff 载荷，基于 `ps4jb-payloads` 项目 `bd-jb` 分支中 **[sleirsgoevy 的原始 kstuff](https://github.com/sleirsgoevy/ps4jb-payloads/tree/bd-jb)** 构建。已发布的构建版本和更新说明请参见[版本历史](https://github.com/EchoStretch/kstuff-ng/releases)。
+**[kstuff-ng](https://github.com/EchoStretch/kstuff-ng)** 是下一代 PlayStation 5 kstuff 载荷，基于 `ps4jb-payloads` 项目 `bd-jb` 分支中 **[sleirsgoevy 的原始 kstuff](https://github.com/sleirsgoevy/ps4jb-payloads/tree/bd-jb)** 构建。本汉化版的已发布构建版本和更新说明请参见[版本历史](https://github.com/liweili/kstuff-ng-zh/releases)。
 
 > [!NOTE]
 > 本项目为中文汉化版本：所有面向用户显示的通知、日志与错误提示信息均已翻译为中文，代码逻辑、技术专名（FPKG、FSELF、A53、ShellCore 等）与格式说明符保持不变。英文原版文档见 [README.en.md](README.en.md)。
@@ -46,7 +46,7 @@ kstuff-ng 为 PlayStation 5 上的**伪装安装包（FPKG）**和**伪签名可
 ## 快速开始
 
 1. **检查兼容性。** 确认您的主机固件和加载器适合您要使用的版本。
-2. **下载载荷。** 从[最新版本](https://github.com/EchoStretch/kstuff-ng/releases/latest)获取 **`kstuff.elf`**（及其对应的 **`kstuff.elf.sha256`**）。
+2. **下载载荷。** 从[本汉化版本的最新发布](https://github.com/liweili/kstuff-ng-zh/releases/latest)获取 **`kstuff.elf`**（及其对应的 **`kstuff.elf.sha256`**）。每个发布均附带由 GitHub Actions 自动编译的 ELF 载荷，其中的通知、日志与错误提示为中文。
 3. **加载载荷。** 使用您现有漏洞利用环境中兼容的 ELF 加载流程来启动下载好的 ELF。
 4. **等待 FPKG 就绪。** 在启动 FPKG 前，请等待补丁安装完成。成功通知以 **`FPKG 补丁安装成功`** 开头，并可能包含成功的尝试次数。
 
@@ -106,6 +106,17 @@ Makefile 提供了 `FPKG_FW_14_PLUS=1`。它会将 FPKG 策略上限提高到 **
 
 有关更早的变更和下载，请参见[版本历史](https://github.com/EchoStretch/kstuff-ng/releases)。
 
+## 发布与 ELF 打包
+
+本仓库的每个正式发布（Release）都**附带编译好的 `kstuff.elf` 载荷**，而非仅提供源码。打包流程由 [构建工作流](.github/workflows/build.yml) 自动完成：
+
+1. 在 `Ubuntu 24.04` 上拉取最新 **PS5 Payload SDK**、编译 PS5 版 SQLite 与固定版本的加密子模块；
+2. 编译汉化后的源码，生成 `kstuff.elf`，并校验其为 64 位 ELF；
+3. 生成 `kstuff.elf.sha256` 校验文件；
+4. 发布 Release 时，把 `kstuff.elf` 与 `kstuff.elf.sha256` **自动上传并附加到该 Release**（同名文件会被覆盖更新）。
+
+因此，**以后所有版本都以 ELF 形式打包发布**；您只需在[版本历史](https://github.com/liweili/kstuff-ng-zh/releases)中下载对应版本的 `kstuff.elf` 即可。若需要自行编译，请参考下一节。
+
 ## 从源码构建
 
 仓库中的[构建工作流](.github/workflows/build.yml)是参考构建方案。它使用 **Ubuntu 24.04**、**PS5 Payload SDK**、**为 PS5 编译的 SQLite 3.46.1**，以及固定版本的加密子模块。
@@ -127,8 +138,8 @@ sudo apt-get install -y --no-install-recommends \
 准备好 SDK 和 SQLite 后：
 
 ```sh
-git clone --recurse-submodules https://github.com/EchoStretch/kstuff-ng.git
-cd kstuff-ng
+git clone --recurse-submodules https://github.com/liweili/kstuff-ng-zh.git
+cd kstuff-ng-zh
 make -j"$(nproc)"
 ```
 
@@ -169,7 +180,7 @@ NG 版本使用根目录下的 Makefile。旧的 kstuff-lite 构建脚本和调�
 | **`app.db 补丁失败`** | 请连同载荷版本及之前的初始化日志一起，提供 SQLite 错误文本。 |
 | **休眠模式后出现问题** | 请说明故障发生在挂起、恢复还是下次应用启动时，并附上 `kstuff-ng: fpkg-resume:` 日志（如有）。 |
 
-提交[错误报告](https://github.com/EchoStretch/kstuff-ng/issues)时，请提供**版本标签或提交号**、**固件版本**、**主机类型**、**漏洞利用/加载器**、**载荷加载顺序**、可复现步骤以及相关日志。请说明您使用的是预发布版本还是自定义构建，并列出所有更改过的构建选项。
+提交[错误报告](https://github.com/liweili/kstuff-ng-zh/issues)时，请提供**版本标签或提交号**、**固件版本**、**主机类型**、**漏洞利用/加载器**、**载荷加载顺序**、可复现步骤以及相关日志。请说明您使用的是预发布版本还是自定义构建，并列出所有更改过的构建选项。
 
 ## 致谢
 
@@ -188,8 +199,8 @@ kstuff-ng 采用 [GNU 通用公共许可证 v3.0](LICENSE) 授权。第三方组
 ---
 
 <p align="center">
-  <a href="https://github.com/EchoStretch/kstuff-ng/releases/latest">下载最新版</a> &nbsp; / &nbsp;
-  <a href="https://github.com/EchoStretch/kstuff-ng/releases">版本历史</a> &nbsp; / &nbsp;
-  <a href="https://github.com/EchoStretch/kstuff-ng/issues">报告问题</a> &nbsp; / &nbsp;
+  <a href="https://github.com/liweili/kstuff-ng-zh/releases/latest">下载最新版 ELF</a> &nbsp; / &nbsp;
+  <a href="https://github.com/liweili/kstuff-ng-zh/releases">版本历史</a> &nbsp; / &nbsp;
+  <a href="https://github.com/liweili/kstuff-ng-zh/issues">报告问题</a> &nbsp; / &nbsp;
   <a href="https://github.com/sleirsgoevy/ps4jb-payloads/tree/bd-jb">原始 kstuff</a>
 </p>
